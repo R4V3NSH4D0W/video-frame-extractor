@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Video Frame Extractor</title>
+  </head>
+  <body>
+    <div class="container" id="app">
+      <div class="header">
+        <h1>Video Frame Extractor</h1>
+        <p>Extract high-quality WebP frames from your videos.</p>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <div class="dropzone-text">Drag & drop your video here</div>
+        <div class="dropzone-hint">or click to browse files</div>
+        <input type="file" id="fileInput" accept="video/*" />
+      </div>
+
+      <div id="workspace" class="workspace">
+        <div class="video-container">
+          <video id="videoPlayer" controls playsinline preload="metadata"></video>
+          <div class="trim-control" id="trimControl" hidden>
+            <div class="trim-rail" id="trimRail" title="Drag handles to set extract range. Click the bar to seek.">
+              <div class="trim-track-line" aria-hidden="true"></div>
+              <div class="trim-out trim-out-left" id="trimOutLeft" aria-hidden="true"></div>
+              <div class="trim-selection" id="trimSelection" aria-hidden="true"></div>
+              <div class="trim-out trim-out-right" id="trimOutRight" aria-hidden="true"></div>
+              <div class="trim-playhead" id="trimPlayhead" aria-hidden="true"></div>
+              <button type="button" class="trim-handle trim-handle-start" id="trimHandleStart" aria-label="Trim start"></button>
+              <button type="button" class="trim-handle trim-handle-end" id="trimHandleEnd" aria-label="Trim end"></button>
+            </div>
+            <div class="trim-time-row">
+              <label class="trim-time-label">
+                <span>Start</span>
+                <input type="text" id="startTimeInput" value="00:00:00" placeholder="00:00:00" class="fps-input trim-time-input" autocomplete="off" />
+              </label>
+              <label class="trim-time-label">
+                <span>End</span>
+                <input type="text" id="endTimeInput" value="00:00:00" placeholder="00:00:00" class="fps-input trim-time-input" autocomplete="off" />
+              </label>
+            </div>
+          </div>
+        </div>
+        
+        <div class="controls-wrapper" style="display: flex; flex-direction: column; gap: 1rem;">
+          <div class="controls">
+            <div>
+              <span style="color: var(--text-muted); margin-right: 1rem;">Manual Capture:</span>
+              <button id="captureBtn" class="btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                Current Frame
+              </button>
+            </div>
+            <button id="resetBtn" class="btn btn-secondary">Load New Video</button>
+          </div>
+          
+          <div class="controls" style="flex-direction: column; align-items: stretch; gap: 1rem;">
+            <div style="color: var(--text-muted); margin-bottom: -0.5rem;">Auto Extract Settings:</div>
+            <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>FPS:</span>
+                <input type="number" id="fpsInput" value="24" min="0.1" max="60" step="0.1" class="fps-input" style="width: 70px;" />
+              </div>
+              
+              <button id="autoExtractBtn" class="btn" style="margin-left: auto;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                Start Auto Extract
+              </button>
+            </div>
+          </div>
+          
+          <div id="progressContainer" style="display: none; padding: 1rem; border-radius: var(--radius); border: 1px solid var(--border-color); background: var(--bg-color);">
+            <div style="display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.875rem; margin-bottom: 0.5rem;">
+              <span id="progressLabel">Extracting frames...</span>
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span id="progressText">0%</span>
+                <button id="cancelExtractBtn" class="btn btn-secondary btn-danger" style="display: none; padding: 0.25rem 0.6rem; font-size: 0.75rem;">
+                  Cancel
+                </button>
+              </div>
+            </div>
+            <div class="progress-bar-bg">
+              <div id="progressBar" class="progress-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <h2 style="font-size: 1.2rem;">Extracted Frames</h2>
+            <div style="display: flex; gap: 0.5rem;">
+              <button id="downloadZipBtn" class="btn btn-secondary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download ZIP
+              </button>
+              <button id="clearAllBtn" class="btn btn-secondary" style="color: var(--error); border-color: var(--error);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                Clear All
+              </button>
+            </div>
+          </div>
+          <div id="gallery" class="frames-gallery">
+            <div class="empty-gallery">No frames captured yet. Pause the video and click Capture!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Hidden canvas for processing -->
+    <canvas id="canvas" style="display: none;"></canvas>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
